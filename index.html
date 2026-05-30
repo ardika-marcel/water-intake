@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HYDRO COMMAND — Daily Hydration Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --olive:#4a5c2f;--olive-dark:#2e3a1c;--olive-light:#6b7f45;
+  --khaki:#c4b878;--khaki-light:#e8dfa0;--khaki-dark:#8a7f3a;
+  --cream:#f0ead0;--red:#8b2020;--green:#2a6b2a;--amber:#b87a00;
+  --bg:#1a1e0f;--surface:#22271a;--surface2:#2c3220;--border:#3d4a2a;
+}
+body{background:var(--bg);color:var(--cream);font-family:'Oswald',sans-serif;min-height:100vh;padding:0 0 60px;}
+.scanline{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;max-width:680px;margin:0 auto;}
+
+/* HEADER */
+.header{background:var(--olive-dark);border-bottom:3px solid var(--khaki);padding:20px;text-align:center;position:relative;}
+.header::before,.header::after{content:'★ ★ ★';position:absolute;top:50%;transform:translateY(-50%);color:var(--khaki);font-size:11px;letter-spacing:4px;}
+.header::before{left:16px;} .header::after{right:16px;}
+.header h1{font-size:26px;font-weight:700;letter-spacing:8px;color:var(--khaki-light);}
+.header p{font-size:11px;letter-spacing:3px;color:var(--khaki-dark);margin-top:4px;font-family:'Share Tech Mono',monospace;}
+
+/* TABS */
+.tabs{display:flex;background:var(--surface);border-bottom:2px solid var(--border);}
+.tab{flex:1;padding:12px 8px;text-align:center;font-size:11px;letter-spacing:3px;font-family:'Share Tech Mono',monospace;cursor:pointer;border:none;background:transparent;color:var(--olive-light);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;}
+.tab.active{color:var(--khaki-light);border-bottom-color:var(--khaki);}
+.tab:hover{color:var(--khaki-light);}
+
+/* PAGES */
+.page{display:none;} .page.active{display:block;}
+.container{padding:0 16px;}
+
+/* --- TRACKER PAGE --- */
+.rank-display{background:var(--surface);border:2px solid var(--border);margin:16px 0;padding:20px;position:relative;}
+.rank-display::before{content:'CURRENT RANK';position:absolute;top:-10px;left:20px;background:var(--surface);padding:0 8px;font-size:10px;letter-spacing:3px;color:var(--khaki-dark);font-family:'Share Tech Mono',monospace;}
+.rank-badge{display:flex;align-items:center;gap:16px;}
+.rank-insignia{width:76px;height:76px;display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0;background:var(--surface2);border:2px solid var(--khaki-dark);}
+.rank-name{font-size:22px;font-weight:700;color:var(--khaki-light);letter-spacing:2px;text-transform:uppercase;}
+.rank-abbr{font-size:12px;color:var(--khaki-dark);letter-spacing:3px;font-family:'Share Tech Mono',monospace;}
+.rank-flavor{font-size:12px;color:#8a9a60;margin-top:6px;font-style:italic;font-family:'Share Tech Mono',monospace;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0;}
+.stat-card{background:var(--surface2);border:1px solid var(--border);padding:14px;text-align:center;}
+.stat-val{font-size:24px;font-weight:700;color:var(--khaki-light);}
+.stat-label{font-size:9px;letter-spacing:2px;color:var(--olive-light);margin-top:2px;text-transform:uppercase;font-family:'Share Tech Mono',monospace;}
+.streak-box{background:var(--surface);border:2px solid var(--border);margin:12px 0;padding:16px 18px;position:relative;display:flex;align-items:center;gap:16px;}
+.streak-box::before{content:'STREAK STATUS';position:absolute;top:-10px;left:20px;background:var(--surface);padding:0 8px;font-size:10px;letter-spacing:3px;color:var(--khaki-dark);font-family:'Share Tech Mono',monospace;}
+.streak-count{font-size:36px;font-weight:700;color:var(--khaki-light);}
+.streak-days{font-size:11px;color:var(--olive-light);letter-spacing:2px;font-family:'Share Tech Mono',monospace;margin-top:2px;}
+.streak-status{margin-left:auto;text-align:right;}
+.streak-badge{display:inline-block;padding:6px 14px;font-size:11px;letter-spacing:2px;font-family:'Share Tech Mono',monospace;font-weight:600;}
+.streak-badge.active{background:rgba(42,107,42,0.3);border:1px solid #2a6b2a;color:#6ac46a;}
+.streak-badge.pending{background:rgba(184,122,0,0.2);border:1px solid var(--amber);color:#f0a020;}
+.streak-badge.broken{background:rgba(139,32,32,0.3);border:1px solid var(--red);color:#e05050;}
+.mission-box{background:var(--surface);border:2px solid var(--border);margin:12px 0;padding:18px;position:relative;}
+.mission-box::before{content:'TODAY\'S MISSION';position:absolute;top:-10px;left:20px;background:var(--surface);padding:0 8px;font-size:10px;letter-spacing:3px;color:var(--khaki-dark);font-family:'Share Tech Mono',monospace;}
+.intake-num{font-size:40px;font-weight:700;color:var(--khaki-light);}
+.intake-unit{font-size:14px;color:var(--olive-light);}
+.progress-bar-wrap{margin:12px 0;background:var(--surface2);border:1px solid var(--border);height:30px;position:relative;}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--olive),var(--olive-light));transition:width 0.4s;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;}
+.progress-bar-fill.done{background:linear-gradient(90deg,var(--green),#4a9a4a);}
+.progress-pct{font-size:12px;font-weight:600;color:var(--cream);font-family:'Share Tech Mono',monospace;}
+.progress-over{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--khaki);font-family:'Share Tech Mono',monospace;}
+.log-entries{margin-top:10px;max-height:100px;overflow-y:auto;}
+.log-entry{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+.log-entry-ml{font-size:13px;color:var(--khaki-light);font-family:'Share Tech Mono',monospace;}
+.log-entry-time{font-size:11px;color:var(--olive-light);font-family:'Share Tech Mono',monospace;}
+.log-entry-del{background:none;border:none;color:#c44;cursor:pointer;font-size:16px;padding:0 4px;}
+.quick-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;}
+.qbtn{background:var(--surface2);border:1px solid var(--border);color:var(--khaki-light);padding:12px 4px;font-size:14px;font-family:'Oswald',sans-serif;font-weight:600;cursor:pointer;letter-spacing:1px;transition:all 0.15s;}
+.qbtn:hover{background:var(--olive);border-color:var(--khaki);}
+.qbtn:active{transform:scale(0.97);}
+.custom-row{display:flex;gap:8px;}
+.custom-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--cream);padding:12px 14px;font-size:16px;font-family:'Share Tech Mono',monospace;outline:none;}
+.custom-input:focus{border-color:var(--khaki-dark);}
+.add-btn{background:var(--olive);border:1px solid var(--khaki-dark);color:var(--khaki-light);padding:12px 20px;font-size:14px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;letter-spacing:2px;transition:all 0.15s;}
+.add-btn:hover{background:var(--olive-light);}
+.reset-btn{background:transparent;border:1px solid var(--red);color:#c44;padding:8px 12px;font-size:11px;font-family:'Share Tech Mono',monospace;cursor:pointer;letter-spacing:1px;transition:all 0.15s;margin-top:8px;width:100%;}
+.reset-btn:hover{background:rgba(140,30,30,0.2);}
+.next-rank-box{background:var(--surface);border:2px solid var(--border);margin:12px 0;padding:16px 18px;position:relative;}
+.next-rank-box::before{content:'NEXT OBJECTIVE';position:absolute;top:-10px;left:20px;background:var(--surface);padding:0 8px;font-size:10px;letter-spacing:3px;color:var(--khaki-dark);font-family:'Share Tech Mono',monospace;}
+.next-rank-name{font-size:18px;font-weight:700;color:var(--khaki-light);letter-spacing:2px;}
+.next-rank-req{font-size:12px;color:#8a9a60;margin-top:4px;font-family:'Share Tech Mono',monospace;}
+.next-rank-progress{margin-top:12px;display:flex;gap:24px;}
+.nrp-item{text-align:center;}
+.nrp-val{font-size:18px;font-weight:700;color:var(--cream);}
+.nrp-lab{font-size:9px;letter-spacing:2px;color:var(--olive-light);font-family:'Share Tech Mono',monospace;}
+.date-label{text-align:center;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--olive-light);letter-spacing:3px;padding:10px;background:var(--surface2);}
+
+/* --- RANKS PAGE --- */
+.ranks-stats-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);}
+.rsb-item{flex:1;text-align:center;padding:10px 4px;border-right:1px solid var(--border);}
+.rsb-item:last-child{border-right:none;}
+.rsb-val{font-size:18px;font-weight:700;color:var(--khaki-light);}
+.rsb-lab{font-size:9px;letter-spacing:2px;color:var(--olive-light);font-family:'Share Tech Mono',monospace;}
+.filter-bar{display:flex;gap:6px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.fbtn{background:var(--surface2);border:1px solid var(--border);color:#8a9a60;padding:6px 12px;font-size:10px;font-family:'Share Tech Mono',monospace;letter-spacing:2px;cursor:pointer;transition:all 0.15s;}
+.fbtn.active,.fbtn:hover{border-color:var(--khaki-dark);color:var(--khaki-light);}
+.fbtn.active{background:var(--olive);}
+.tier-header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);border-top:1px solid var(--border);margin-top:2px;}
+.tier-label{font-size:10px;letter-spacing:3px;color:var(--khaki-dark);font-family:'Share Tech Mono',monospace;}
+.tier-bar{flex:1;height:1px;background:var(--border);}
+.rank-card{display:grid;grid-template-columns:56px 1fr;border-bottom:1px solid rgba(255,255,255,0.06);transition:background 0.15s;}
+.rank-card:hover{background:var(--surface2);}
+.rank-card.current{background:rgba(74,92,47,0.25);border-left:3px solid var(--khaki);}
+.rank-card.unlocked{opacity:0.75;}
+.rank-card.locked .rc-right{opacity:0.4;}
+.rc-left{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 8px;border-right:1px solid rgba(255,255,255,0.06);gap:4px;}
+.rc-num{font-size:10px;font-family:'Share Tech Mono',monospace;color:var(--khaki-dark);}
+.rc-icon{font-size:24px;line-height:1;}
+.rc-right{padding:12px 14px;}
+.rc-top{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.rc-abbr{font-size:11px;font-family:'Share Tech Mono',monospace;background:var(--surface2);border:1px solid var(--border);padding:2px 7px;color:var(--khaki-dark);flex-shrink:0;}
+.rc-name{font-size:14px;font-weight:700;letter-spacing:1px;color:var(--khaki-light);text-transform:uppercase;}
+.rc-name.locked-text{color:#555;}
+.rc-reqs{display:flex;gap:12px;margin-bottom:6px;}
+.rc-req{font-size:10px;font-family:'Share Tech Mono',monospace;color:#8a9a60;}
+.rc-req span{color:var(--cream);}
+.rc-flavor{font-size:11px;color:#7a8a55;font-family:'Share Tech Mono',monospace;font-style:italic;margin-bottom:4px;}
+.rc-desc{font-size:12px;color:#a0b070;line-height:1.5;}
+.rc-badge{font-size:9px;letter-spacing:2px;font-family:'Share Tech Mono',monospace;padding:2px 8px;display:inline-block;margin-top:4px;}
+.badge-current{background:rgba(74,92,47,0.4);border:1px solid var(--olive-light);color:#9aba60;}
+.badge-unlocked{background:rgba(90,70,20,0.3);border:1px solid #6b5020;color:#b08840;}
+.badge-locked{background:rgba(40,40,40,0.4);border:1px solid #333;color:#555;}
+.expand-btn{background:none;border:none;color:#7a8a55;font-size:11px;font-family:'Share Tech Mono',monospace;cursor:pointer;padding:0;letter-spacing:1px;margin-top:2px;}
+.expand-btn:hover{color:var(--khaki-light);}
+.rc-extra{display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);}
+.rc-extra.open{display:block;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--olive-dark);border:2px solid var(--khaki);color:var(--khaki-light);padding:14px 28px;font-family:'Oswald',sans-serif;letter-spacing:3px;font-size:14px;z-index:999;opacity:0;transition:opacity 0.3s;pointer-events:none;text-align:center;max-width:340px;}
+.toast.show{opacity:1;}
+.sr-only{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="scanline" aria-hidden="true"></div>
+<div class="wrap">
+
+<div class="header">
+  <h1>HYDRO COMMAND</h1>
+  <p>DAILY HYDRATION OPERATIONS CENTER</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('tracker',this)">⬛ TRACKER</button>
+  <button class="tab" onclick="switchTab('ranks',this)">🎖️ ALL RANKS</button>
+</div>
+
+<div class="page active" id="page-tracker">
+<div class="container">
+  <div class="date-label" id="dateLabel">—</div>
+
+  <div class="rank-display">
+    <div class="rank-badge">
+      <div class="rank-insignia" id="rankInsignia">💧</div>
+      <div>
+        <div class="rank-name" id="rankName">UNRANKED</div>
+        <div class="rank-abbr" id="rankAbbr">RECRUIT</div>
+        <div class="rank-flavor" id="rankFlavor">Log your first mission to begin.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-val" id="totalDays">0</div><div class="stat-label">Days Active</div></div>
+    <div class="stat-card"><div class="stat-val" id="bestStreak">0</div><div class="stat-label">Best Streak</div></div>
+    <div class="stat-card"><div class="stat-val" id="rankNum">0/30</div><div class="stat-label">Rank Progress</div></div>
+  </div>
+
+  <div class="streak-box">
+    <div style="font-size:32px" id="streakIcon">💧</div>
+    <div>
+      <div class="streak-count" id="streakCount">0</div>
+      <div class="streak-days">DAY STREAK</div>
+    </div>
+    <div class="streak-status">
+      <div class="streak-badge pending" id="streakBadge">STANDBY</div>
+    </div>
+  </div>
+
+  <div class="mission-box">
+    <div style="font-size:11px;letter-spacing:2px;color:var(--olive-light);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">TARGET INTAKE</div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin:8px 0;">
+      <span class="intake-num" id="todayMl">0</span>
+      <span class="intake-unit">ml today</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div>
+        <span style="font-size:28px;font-weight:700;color:var(--khaki-light)" id="targetMl">—</span>
+        <span style="font-size:11px;color:#8a9a60;font-family:'Share Tech Mono',monospace"> ml required</span>
+      </div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--olive-light)" id="remainLabel"></div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%">
+        <span class="progress-pct" id="progressPct"></span>
+      </div>
+      <span class="progress-over" id="progressOver" style="display:none"></span>
+    </div>
+    <div class="log-entries" id="logEntries"></div>
+  </div>
+
+  <div style="margin:12px 0;">
+    <div class="quick-btns">
+      <button class="qbtn" onclick="addWater(150)">+150ml</button>
+      <button class="qbtn" onclick="addWater(250)">+250ml</button>
+      <button class="qbtn" onclick="addWater(350)">+350ml</button>
+      <button class="qbtn" onclick="addWater(500)">+500ml</button>
+    </div>
+    <div class="custom-row">
+      <input class="custom-input" id="customMl" type="number" placeholder="Custom amount in ml..." min="1" max="5000" onkeydown="if(event.key==='Enter')addCustom()">
+      <button class="add-btn" onclick="addCustom()">+ ADD</button>
+    </div>
+    <button class="reset-btn" onclick="resetToday()">⚠ RESET TODAY'S INTAKE</button>
+  </div>
+
+  <div class="next-rank-box">
+    <div class="next-rank-name" id="nextRankName">—</div>
+    <div class="next-rank-req" id="nextRankReq">—</div>
+    <div class="next-rank-progress">
+      <div class="nrp-item"><div class="nrp-val" id="nrpMl">—</div><div class="nrp-lab">ML TARGET</div></div>
+      <div class="nrp-item"><div class="nrp-val" id="nrpStreak">—</div><div class="nrp-lab">STREAK NEEDED</div></div>
+      <div class="nrp-item"><div class="nrp-val" id="nrpCurrent">—</div><div class="nrp-lab">CURRENT STREAK</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-ranks">
+  <div class="ranks-stats-bar">
+    <div class="rsb-item"><div class="rsb-val" id="rsbCurrent">—</div><div class="rsb-lab">CURRENT RANK</div></div>
+    <div class="rsb-item"><div class="rsb-val" id="rsbStreak">—</div><div class="rsb-lab">STREAK</div></div>
+    <div class="rsb-item"><div class="rsb-val" id="rsbUnlocked">—</div><div class="rsb-lab">UNLOCKED</div></div>
+    <div class="rsb-item"><div class="rsb-val" id="rsbRemaining">—</div><div class="rsb-lab">REMAINING</div></div>
+  </div>
+  <div class="filter-bar">
+    <button class="fbtn active" onclick="setFilter('all',this)">ALL</button>
+    <button class="fbtn" onclick="setFilter('enlisted',this)">ENLISTED</button>
+    <button class="fbtn" onclick="setFilter('nco',this)">NCO</button>
+    <button class="fbtn" onclick="setFilter('warrant',this)">WARRANT</button>
+    <button class="fbtn" onclick="setFilter('officer',this)">OFFICER</button>
+    <button class="fbtn" onclick="setFilter('general',this)">GENERAL</button>
+    <button class="fbtn" onclick="setFilter('unlocked',this)">UNLOCKED</button>
+  </div>
+  <div id="rankList"></div>
+</div>
+
+</div><div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://cqchztxttcneyfknvfir.supabase.co/rest/v1/hydro_state?id=eq.single-user-session";
+const SUPABASE_HEADERS = {
+  "apikey": "sb_publishable_48E9FvJG9Zw-kf3A7a3Hfg_UoiZwd4L",
+  "Authorization": "Bearer sb_publishable_48E9FvJG9Zw-kf3A7a3Hfg_UoiZwd4L",
+  "Content-Type": "application/json",
+  "Prefer": "return=representation"
+};
+
+const RANKS=[
+  {rank:1,tier:'enlisted',name:"Private",abbr:"PV1",ml:1500,streak:1,icon:"🪖",flavor:"The Dry Recruit. Lips are probably chapped.",desc:"The very first step. You've committed to tracking your water and completed a single day of 1,500ml. Most soldiers fall before they even reach this rung — dehydration starts here."},
+  {rank:2,tier:'enlisted',name:"Private",abbr:"PV2",ml:1500,streak:2,icon:"🪖",flavor:"The Sipper. Has logged water two days in a row.",desc:"Two consecutive days at baseline intake. The body is just starting to flush accumulated dehydration. Headaches may begin to ease. Momentum is everything at this stage."},
+  {rank:3,tier:'enlisted',name:"Private First Class",abbr:"PFC",ml:1600,streak:3,icon:"🪖",flavor:"The Consistent Swallower. Starting to drink without reminders.",desc:"Three days in with a slight volume bump to 1,600ml. Your brain is beginning to associate waking up with reaching for water. The habit loop is forming, soldier."},
+  {rank:4,tier:'enlisted',name:"Specialist",abbr:"SPC",ml:1700,streak:4,icon:"🎖️",flavor:"The Bottle Bearer. Always seen carrying a refillable flask.",desc:"You've earned your first specialist badge. 1,700ml across four straight days means the water bottle never leaves your side. Colleagues have noticed. They may be slightly annoyed."},
+  {rank:5,tier:'enlisted',name:"Corporal",abbr:"CPL",ml:1800,streak:5,icon:"🎖️",flavor:"The Hydration Scout. Successfully choosing water over soda.",desc:"Five days at 1,800ml — closing in on healthy baseline for a sedentary adult. You have consciously chosen water over sugary alternatives at least a dozen times this week. Good call."},
+  {rank:6,tier:'nco',name:"Sergeant",abbr:"SGT",ml:1900,streak:7,icon:"🔰",flavor:"The Puddle Master. A full week of solid hydration.",desc:"One full week without breaking the chain. You are now an NCO — a Non-Commissioned Officer of Hydration. Your cells are plumper. Your skin is marginally less like old newspaper."},
+  {rank:7,tier:'nco',name:"Staff Sergeant",abbr:"SSG",ml:2000,streak:10,icon:"🔰",flavor:"The Filter Guardian. Reached the 2-liter milestone.",desc:"Two full liters per day for ten days straight. This is the globally recommended baseline for an average adult. You are no longer below average. The kidneys have filed a formal thank-you note."},
+  {rank:8,tier:'nco',name:"Sergeant First Class",abbr:"SFC",ml:2000,streak:14,icon:"🔰",flavor:"The Electrolyte Enforcer. Consistency is becoming second nature.",desc:"Two weeks at 2,000ml. Science says it takes roughly 21 days to form a habit — you're two-thirds there. At this point, skipping your water feels wrong. That is the goal, SFC."},
+  {rank:9,tier:'nco',name:"Master Sergeant",abbr:"MSG",ml:2100,streak:18,icon:"🔰",flavor:"The Fluid Tactician. Chugs a glass immediately upon waking.",desc:"18 days and you've bumped to 2,100ml. You've developed a morning protocol: water before coffee, before phone, before anything. This single habit has outsized physiological impact."},
+  {rank:10,tier:'nco',name:"First Sergeant",abbr:"1SG",ml:2100,streak:21,icon:"🔰",flavor:"The Clear-Pee Pioneer. Habit is officially locked in.",desc:"21 days — the habit threshold crossed. At 1SG, you are a veteran hydrator. Your urine is the correct shade of pale straw. You notice when you haven't drunk enough. This is victory."},
+  {rank:11,tier:'nco',name:"Sergeant Major",abbr:"SGM",ml:2200,streak:25,icon:"🔰",flavor:"The Hydro Warrior. Cells are starting to thank you.",desc:"Twenty-five days of discipline and the volume has climbed to 2,200ml. Your joints are more comfortable. Afternoon energy crashes are less savage. The SGM earns respect through sheer consistency."},
+  {rank:12,tier:'nco',name:"Command Sergeant Major",abbr:"CSM",ml:2200,streak:30,icon:"🔰",flavor:"The Dehydration Destroyer. One month of pure discipline.",desc:"Thirty days. One full month without a single miss. The CSM is the highest enlisted rank and you've earned it. Your body has had enough water to genuinely begin repairing neglected systems."},
+  {rank:13,tier:'nco',name:"Sergeant Major of the Army",abbr:"SMA",ml:2200,streak:35,icon:"🔰",flavor:"The Enlisted Aqua King. Ultimate NCO hydration role model.",desc:"The pinnacle of the enlisted tier — 35 days at 2,200ml. There is only one SMA at a time. You are a living example to every recruit. You probably own more than one water bottle."},
+  {rank:14,tier:'warrant',name:"Warrant Officer 1",abbr:"WO1",ml:2300,streak:40,icon:"🪖",flavor:"The Temperature Analyst. Prefers water at a precise, crisp temp.",desc:"Crossing into Warrant Officer territory means you've become technical about hydration. 2,300ml for 40 days straight. You have opinions about water temperature and vessel material. This is fine."},
+  {rank:15,tier:'warrant',name:"Chief Warrant Officer 2",abbr:"CW2",ml:2300,streak:45,icon:"🪖",flavor:"The Ice Strategist. Mastered the perfect ice-to-water ratio.",desc:"Forty-five days. You've optimised your intake schedule — specific amounts at specific times. The CW2 doesn't just drink water; they engineer consumption. Your ice cube tray is sacred."},
+  {rank:16,tier:'warrant',name:"Chief Warrant Officer 3",abbr:"CW3",ml:2400,streak:50,icon:"🪖",flavor:"The Alkalinity Expert. Checking pH levels and water sources.",desc:"Fifty days at 2,400ml. You have probably read about electrolyte balance. You may have considered a pH testing kit. This is a natural evolution. Welcome to the deep lore of hydration."},
+  {rank:17,tier:'warrant',name:"Chief Warrant Officer 4",abbr:"CW4",ml:2400,streak:55,icon:"🪖",flavor:"The Infusion Alchemist. Expertly mixes cucumber or fruit into daily intake.",desc:"Fifty-five days and plain water no longer satisfies the mission. Mint, cucumber, lemon slices — you have introduced botanical elements. This is not weakness. This is advanced tactics."},
+  {rank:18,tier:'warrant',name:"Chief Warrant Officer 5",abbr:"CW5",ml:2500,streak:60,icon:"🪖",flavor:"The Sommelier of the Sink. Hit 2.5 liters for two months straight.",desc:"Two months. 2,500ml daily. The highest Warrant rank. Your body composition has measurably shifted. Your skin is healthier. You can feel the difference between a 2.3L day and a 2.5L day. This is mastery."},
+  {rank:19,tier:'officer',name:"Second Lieutenant",abbr:"2LT",ml:2600,streak:75,icon:"🦅",flavor:"The Gallon Cadet. Stepping into heavy volume territory.",desc:"75 days and you've crossed into commissioned officer ranks — the elite. 2,600ml daily puts you firmly above average. The 2LT is young but committed, often over-eager. The eagerness is correct."},
+  {rank:20,tier:'officer',name:"First Lieutenant",abbr:"1LT",ml:2700,streak:90,icon:"🦅",flavor:"The Fluid Supervisor. Hydrated through weekends and holidays.",desc:"Three months of unbroken commitment. 2,700ml daily. Weekends did not derail you. Holidays did not break the chain. You've proven this isn't a weekday habit — it's a lifestyle."},
+  {rank:21,tier:'officer',name:"Captain",abbr:"CPT",ml:2800,streak:100,icon:"🦅",flavor:"The Cellular Commander. Skin is glowing, energy is unmatched.",desc:"100 days. A triple-digit streak at 2,800ml. The Captain leads their platoon. Your cellular function is operating well above the national average. People are asking what you've changed."},
+  {rank:22,tier:'officer',name:"Major",abbr:"MAJ",ml:2800,streak:120,icon:"🦅",flavor:"The Reservoir Guardian. Massive volumes without a single miss.",desc:"120 days — four months — without failure. The Major has moved past proving the habit and into maintaining a higher standard of physical operation. Your baseline energy levels have reset upward permanently."},
+  {rank:23,tier:'officer',name:"Lieutenant Colonel",abbr:"LTC",ml:2900,streak:150,icon:"🦅",flavor:"The Aqua Vanguard. Body runs like a well-oiled, hydrated machine.",desc:"Five months. 2,900ml. You've crossed into volumes most doctors would nod approvingly at. The LTC is experienced, calm, and consistent. That is exactly what sustained high-volume hydration looks like."},
+  {rank:24,tier:'officer',name:"Colonel",abbr:"COL",ml:3000,streak:180,icon:"🦅",flavor:"The Hydro Elite. Three full liters for six months straight.",desc:"Half a year. 3,000ml daily — the full 3-liter mark. A Colonel commands a brigade. You command your biology. Very few people will ever reach this point. Your kidneys function like industrial filtration equipment."},
+  {rank:25,tier:'general',name:"Brigadier General",abbr:"BG",ml:3100,streak:200,icon:"⭐",flavor:"The One-Star Aqualord. Immune to headaches and brain fog.",desc:"200 days. One star. 3,100ml. At this level, dehydration-related symptoms are a distant memory. Brain fog, afternoon crashes, skin dryness — gone. You are operating on a physiological tier above most humans."},
+  {rank:26,tier:'general',name:"Major General",abbr:"MG",ml:3200,streak:240,icon:"⭐⭐",flavor:"The Two-Star Stream Lord. Regulates internal temperature like a god.",desc:"Eight months. Two stars. 3,200ml daily. Your thermoregulation is exceptional. You sweat efficiently, recover faster, and your cardiovascular system moves blood like a well-maintained engine."},
+  {rank:27,tier:'general',name:"Lieutenant General",abbr:"LTG",ml:3300,streak:270,icon:"⭐⭐⭐",flavor:"The Three-Star Ocean Overlord. Blood is basically premium glacier water.",desc:"Nine months without breaking. 3,300ml. Three stars. The LTG operates at a level most people cannot comprehend. Your body is a precision instrument tuned by nothing more exotic than water and discipline."},
+  {rank:28,tier:'general',name:"General",abbr:"GEN",ml:3400,streak:300,icon:"⭐⭐⭐⭐",flavor:"The Four-Star Tsunami Supreme. Crushing massive volume targets daily.",desc:"300 days. Four stars. 3,400ml. The four-star General is the highest wartime rank. You have waged a 300-day campaign against dehydration and won every single engagement."},
+  {rank:29,tier:'general',name:"General of the Army",abbr:"GA",ml:3500,streak:330,icon:"⭐⭐⭐⭐⭐",flavor:"The Five-Star Glacier Emperor. Closing in on legendary status.",desc:"330 days at 3,500ml. Five stars. The General of the Army rank has only ever been held by a handful of people in history. You are in similarly rare company. The finish line is visible."},
+  {rank:30,tier:'general',name:"General of the Armies",abbr:"GAS",ml:3500,streak:365,icon:"🌊",flavor:"You are the water cycle.",desc:"365 days. One full year. 3,500ml every single day without exception. You have completed what most people could never start. You are not just hydrated — you are the living embodiment of water discipline."}
+];
+
+const TIERS=[
+  {key:'enlisted',label:'ENLISTED',icon:'🪖',desc:'Ranks 1–5 · 1,500–1,800ml · Foundation'},
+  {key:'nco',label:'NON-COMMISSIONED OFFICERS',icon:'🔰',desc:'Ranks 6–13 · 1,900–2,200ml · Habit builders'},
+  {key:'warrant',label:'WARRANT OFFICERS',icon:'🪖',desc:'Ranks 14–18 · 2,300–2,500ml · Specialists'},
+  {key:'officer',label:'COMMISSIONED OFFICERS',icon:'🦅',desc:'Ranks 19–24 · 2,600–3,000ml · Elite'},
+  {key:'general',label:'GENERAL OFFICERS',icon:'⭐',desc:'Ranks 25–30 · 3,100–3,500ml · Legends'}
+];
+
+const STORAGE_KEY='hydro-command-state';
+let state={currentRankIndex:-1,streak:0,bestStreak:0,totalDays:0,lastCompletedDay:null,todayKey:'',todayMl:0,todayLog:[]};
+let activeFilter='all';
+let expanded=new Set();
+
+function todayKey(){const d=new Date();return `day-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+async function loadState(){
+  // Local first step
+  try{const s=localStorage.getItem(STORAGE_KEY);if(s)state=JSON.parse(s);}catch(e){}
+  
+  // Database sync step
+  try {
+    const response = await fetch(SUPABASE_URL, { method: "GET", headers: SUPABASE_HEADERS });
+    if (response.ok) {
+      const data = await response.json();
+      if (data && data.length > 0) {
+        // Map snake_case db column properties back to JS state
+        state.currentRankIndex = data[0].current_rank_index;
+        state.streak = data[0].streak;
+        state.bestStreak = data[0].best_streak;
+        state.totalDays = data[0].total_days;
+        state.lastCompletedDay = data[0].last_completed_day;
+        state.todayKey = data[0].today_key;
+        state.todayMl = data[0].today_ml;
+        state.todayLog = typeof data[0].today_log === 'string' ? JSON.parse(data[0].today_log) : data[0].today_log;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    }
+  } catch (err) {
+    console.warn("Database unavailable. Operating in offline/local fallback mode.", err);
+  }
+
+  checkDayRollover();
+  renderTracker();
+  renderRanks();
+}
+
+async function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  }catch(e){}
+
+  // Push updates to Supabase REST engine
+  try {
+    const payload = {
+      current_rank_index: state.currentRankIndex,
+      streak: state.streak,
+      best_streak: state.bestStreak,
+      total_days: state.totalDays,
+      last_completed_day: state.lastCompletedDay,
+      today_key: state.todayKey,
+      today_ml: state.todayMl,
+      today_log: state.todayLog
+    };
+    await fetch(SUPABASE_URL, {
+      method: "PATCH",
+      headers: SUPABASE_HEADERS,
+      body: JSON.stringify(payload)
+    });
+  } catch(err) {
+    console.error("Failed to commit tracking data updates upstream:", err);
+  }
+}
+
+function checkDayRollover(){
+  const tk=todayKey();
+  if(state.todayKey!==tk&&state.todayKey!==''){
+    const targetIdx=state.currentRankIndex+1;
+    if(targetIdx>=0&&targetIdx<RANKS.length){
+      const needed=RANKS[targetIdx].ml;
+      if(state.todayMl>=needed){
+        state.streak++;if(state.streak>state.bestStreak)state.bestStreak=state.streak;
+        state.lastCompletedDay=state.todayKey;state.totalDays++;
+        const nr=getEarnedRankIndex(state.streak);if(nr>state.currentRankIndex)state.currentRankIndex=nr;
+      }else{state.streak=0;}
+    }else if(state.currentRankIndex===-1&&state.todayMl>=RANKS[0].ml){state.totalDays++;}
+    state.todayKey=tk;state.todayMl=0;state.todayLog=[];saveState();
+  }else if(state.todayKey===''){state.todayKey=tk;saveState();}
+}
+
+function getEarnedRankIndex(streak){let e=-1;for(let i=0;i<RANKS.length;i++)if(streak>=RANKS[i].streak)e=i;return e;}
+function getTodayTarget(){const n=state.currentRankIndex+1;if(n>=RANKS.length)return RANKS[RANKS.length-1].ml;return RANKS[n].ml;}
+
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('page-'+tab).classList.add('active');
+  if(tab==='ranks')renderRanks();
+}
+
+function renderTracker(){
+  const d=new Date();
+  document.getElementById('dateLabel').textContent=d.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).toUpperCase();
+  const cr=state.currentRankIndex;
+  if(cr===-1){document.getElementById('rankInsignia').textContent='💧';document.getElementById('rankName').textContent='UNRANKED';document.getElementById('rankAbbr').textContent='RECRUIT';document.getElementById('rankFlavor').textContent='Log your first mission to begin.';}
+  else{const r=RANKS[cr];document.getElementById('rankInsignia').textContent=r.icon;document.getElementById('rankName').textContent=r.name.toUpperCase();document.getElementById('rankAbbr').textContent=r.abbr;document.getElementById('rankFlavor').textContent=r.flavor;}
+  document.getElementById('rankNum').textContent=(cr+1)+'/30';
+  document.getElementById('totalDays').textContent=state.totalDays;
+  document.getElementById('bestStreak').textContent=state.bestStreak;
+  document.getElementById('streakCount').textContent=state.streak;
+  const target=getTodayTarget(),ml=state.todayMl,pct=Math.min(Math.round((ml/target)*100),100),done=ml>=target;
+  document.getElementById('todayMl').textContent=ml;
+  document.getElementById('targetMl').textContent=target;
+  document.getElementById('remainLabel').textContent=done?'✓ TARGET MET':`${target-ml}ml remaining`;
+  const fill=document.getElementById('progressFill');
+  fill.style.width=pct+'%';fill.className='progress-bar-fill'+(done?' done':'');
+  const pe=document.getElementById('progressPct'),oe=document.getElementById('progressOver');
+  if(ml>target){pe.textContent='';oe.style.display='block';oe.textContent='+'+Math.round(((ml/target)-1)*100)+'% OVER';}
+  else{pe.textContent=pct+'%';oe.style.display='none';}
+  const sb=document.getElementById('streakBadge'),si=document.getElementById('streakIcon');
+  if(done){sb.className='streak-badge active';sb.textContent='ON TRACK';si.textContent='🔥';}
+  else if(state.streak>0){sb.className='streak-badge pending';sb.textContent='PENDING';si.textContent='💧';}
+  else{sb.className='streak-badge broken';sb.textContent='STANDBY';si.textContent='💧';}
+  const ni=state.currentRankIndex+1;
+  if(ni<RANKS.length){const nr=RANKS[ni];document.getElementById('nextRankName').textContent=(nr.abbr+' — '+nr.name).toUpperCase();document.getElementById('nextRankReq').textContent='Requires '+nr.ml+'ml/day for '+nr.streak+'-day streak';document.getElementById('nrpMl').textContent=nr.ml+'ml';document.getElementById('nrpStreak').textContent=nr.streak+'d';document.getElementById('nrpCurrent').textContent=state.streak+'d';}
+  else{document.getElementById('nextRankName').textContent='MAXIMUM RANK ACHIEVED';document.getElementById('nextRankReq').textContent='You are the Supreme Deity of Hydration.';document.getElementById('nrpMl').textContent='—';document.getElementById('nrpStreak').textContent='—';document.getElementById('nrpCurrent').textContent=state.streak+'d';}
+  const le=document.getElementById('logEntries');le.innerHTML='';
+  [...state.todayLog].reverse().forEach((entry,i)=>{const idx=state.todayLog.length-1-i;const row=document.createElement('div');row.className='log-entry';row.innerHTML=`<span class="log-entry-ml">+${entry.ml}ml</span><span class="log-entry-time">${entry.time}</span><button class="log-entry-del" onclick="deleteEntry(${idx})" title="Remove">×</button>`;le.appendChild(row);});
+}
+
+function statusOf(i){if(i===state.currentRankIndex)return 'current';if(i<state.currentRankIndex)return 'unlocked';return 'locked';}
+
+function renderRanks(){
+  const cr=state.currentRankIndex;
+  document.getElementById('rsbCurrent').textContent=cr>=0?RANKS[cr].abbr:'NONE';
+  document.getElementById('rsbStreak').textContent=state.streak+'d';
+  document.getElementById('rsbUnlocked').textContent=(cr+1)+'/30';
+  document.getElementById('rsbRemaining').textContent=(30-(cr+1));
+  const list=document.getElementById('rankList');list.innerHTML='';
+  const visibleTiers=activeFilter==='all'||activeFilter==='unlocked'?TIERS:TIERS.filter(t=>t.key===activeFilter);
+  visibleTiers.forEach(tier=>{
+    let ranks=RANKS.filter(r=>r.tier===tier.key);
+    if(activeFilter==='unlocked')ranks=ranks.filter(r=>statusOf(RANKS.indexOf(r))!=='locked');
+    if(!ranks.length)return;
+    const th=document.createElement('div');th.className='tier-header';
+    th.innerHTML=`<span style="font-size:16px" aria-hidden="true">${tier.icon}</span><span class="tier-label">${tier.label}</span><div class="tier-bar"></div><span class="tier-label" style="font-size:9px;color:#4a5c2f">${tier.desc}</span>`;
+    list.appendChild(th);
+    ranks.forEach(r=>{
+      const gi=RANKS.indexOf(r);const status=statusOf(gi);const isExp=expanded.has(gi);
+      const badgeText=status==='current'?'YOUR RANK':status==='unlocked'?'COMPLETED':'LOCKED';      const badgeCls=status==='current'?'badge-current':status==='unlocked'?'badge-unlocked':'badge-locked';
+      const card=document.createElement('div');card.className='rank-card '+status;
+      card.innerHTML=`
+        <div class="rc-left">
+          <span class="rc-num">#${r.rank}</span>
+          <span class="rc-icon" aria-hidden="true">${status==='locked'?'🔒':r.icon}</span>
+        </div>
+        <div class="rc-right">
+          <div class="rc-top">
+            <span class="rc-abbr">${r.abbr}</span>
+            <span class="rc-name ${status==='locked'?'locked-text':''}">${r.name.toUpperCase()}</span>
+          </div>
+          <div class="rc-reqs">
+            <span class="rc-req">ML: <span>${r.ml.toLocaleString()}</span></span>
+            <span class="rc-req">STREAK: <span>${r.streak}d</span></span>
+          </div>
+          <div class="rc-flavor">${r.flavor}</div>
+          <button class="expand-btn" onclick="toggleExpand(${gi})">${isExp?'▲ HIDE INTEL':'▼ READ FIELD NOTES'}</button>
+          <div class="rc-extra ${isExp?'open':''}"><div class="rc-desc">${r.desc}</div></div>
+          <div><span class="rc-badge ${badgeCls}">${badgeText}</span></div>
+        </div>`;
+      list.appendChild(card);
+    });
+  });
+  if(!list.querySelector('.rank-card')){const e=document.createElement('div');e.style.cssText='padding:24px;text-align:center;font-family:Share Tech Mono,monospace;font-size:12px;color:#4a5c2f;letter-spacing:2px;';e.textContent='NO RANKS MATCH CURRENT FILTER';list.appendChild(e);}
+}
+
+function setFilter(f,btn){activeFilter=f;document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderRanks();}
+function toggleExpand(idx){if(expanded.has(idx))expanded.delete(idx);else expanded.add(idx);renderRanks();}
+
+function addWater(ml){
+  state.todayMl+=ml;
+  const now=new Date();const t=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  state.todayLog.push({ml,time:t});saveState();renderTracker();
+  showToast('+'+ml+'ml — LOGGED, SOLDIER!');
+}
+function addCustom(){const v=parseInt(document.getElementById('customMl').value);if(!v||v<1||v>5000){showToast('INVALID AMOUNT');return;}document.getElementById('customMl').value='';addWater(v);}
+function deleteEntry(idx){const e=state.todayLog[idx];state.todayMl=Math.max(0,state.todayMl-e.ml);state.todayLog.splice(idx,1);saveState();renderTracker();}
+function resetToday(){if(!confirm("Reset today's intake?"))return;state.todayMl=0;state.todayLog=[];saveState();renderTracker();showToast("TODAY'S INTAKE CLEARED");}
+
+let toastTimer;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);}
+
+loadState();
+setInterval(()=>{checkDayRollover();renderTracker();},60000);
+</script>
+</body>
+</html>
